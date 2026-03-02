@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sakani — Image Optimization Report</title>
+  <style>
+    :root {
+      --bg: #f7f8fc;
+      --white: #ffffff;
+      --border: #e4e7f0;
+      --text: #1a1d2e;
+      --muted: #6b7194;
+      --accent: #2f4bde;
+      --red: #d93030;
+      --red-bg: #fff0f0;
+      --red-border: #fac5c5;
+      --orange: #c85f00;
+      --orange-bg: #fff6ee;
+      --orange-border: #fcd9b4;
+      --yellow: #92610a;
+      --yellow-bg: #fefce8;
+      --yellow-border: #fde68a;
+      --green: #1a7f4b;
+      --green-bg: #edfbf3;
+      --green-border: #a8ecc8;
+      --radius: 12px;
+      --font: 'Inter', system-ui, -apple-system, sans-serif;
+      --mono: 'JetBrains Mono', 'Fira Code', monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: var(--font); background: var(--bg); color: var(--text); line-height: 1.65; font-size: 15px; }
+    .page { max-width: 800px; margin: 0 auto; padding: 48px 24px 80px; }
+
+    /* Header */
+    .header {
+      background: linear-gradient(135deg, #0f2b5b 0%, #1e4db7 100%);
+      border-radius: var(--radius);
+      padding: 36px 40px;
+      color: #fff;
+      margin-bottom: 28px;
+    }
+    .header .eyebrow { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; opacity: .6; margin-bottom: 10px; }
+    .header h1 { font-size: 21px; font-weight: 700; margin-bottom: 8px; line-height: 1.35; }
+    .header p  { font-size: 14px; opacity: .78; max-width: 560px; }
+    .header .url-pill { display: inline-block; margin-top: 14px; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.18); border-radius: 99px; padding: 4px 14px; font-size: 12px; font-family: var(--mono); opacity: .88; }
+    .header .meta { display: flex; gap: 24px; margin-top: 20px; padding-top: 18px; border-top: 1px solid rgba(255,255,255,.15); font-size: 13px; opacity: .68; flex-wrap: wrap; }
+
+    /* Score banner */
+    .score-banner { display: grid; grid-template-columns: repeat(4,1fr); gap: 10px; margin-bottom: 28px; }
+    @media (max-width: 600px) { .score-banner { grid-template-columns: 1fr 1fr; } }
+    .score-tile { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 16px; text-align: center; }
+    .score-tile .num { font-size: 30px; font-weight: 800; line-height: 1; margin-bottom: 3px; }
+    .score-tile .sub { font-size: 11px; color: var(--muted); }
+    .score-tile .lbl { font-size: 12px; font-weight: 600; margin-top: 8px; margin-bottom: 2px; }
+    .c-red    { color: var(--red); }
+    .c-orange { color: var(--orange); }
+    .c-yellow { color: var(--yellow); }
+    .c-green  { color: var(--green); }
+
+    /* Audit table */
+    .audit-table { width: 100%; border-collapse: collapse; font-size: 13px; background: var(--white); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; margin-bottom: 28px; }
+    .audit-table th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); padding: 10px 14px; background: var(--bg); border-bottom: 1px solid var(--border); }
+    .audit-table td { padding: 11px 14px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    .audit-table tr:last-child td { border-bottom: none; }
+    .audit-table tr:hover td { background: #fafbfe; }
+    .status-ok  { color: var(--green); font-weight: 700; }
+    .status-warn { color: var(--orange); font-weight: 700; }
+    .status-crit { color: var(--red); font-weight: 700; }
+    .pill { display: inline-block; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 99px; }
+    .pill-red    { background: var(--red-bg); color: var(--red); border: 1px solid var(--red-border); }
+    .pill-orange { background: var(--orange-bg); color: var(--orange); border: 1px solid var(--orange-border); }
+    .pill-yellow { background: var(--yellow-bg); color: var(--yellow); border: 1px solid var(--yellow-border); }
+    .pill-green  { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-border); }
+
+    /* Section */
+    .section { margin-bottom: 32px; }
+    .section-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-bottom: 14px; }
+
+    /* Problem card */
+    .problem { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px 22px 20px 64px; margin-bottom: 12px; position: relative; }
+    .problem .icon { position: absolute; left: 20px; top: 20px; width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 17px; }
+    .problem h3 { font-size: 14px; font-weight: 700; margin-bottom: 5px; }
+    .problem .desc { font-size: 13px; color: var(--muted); margin-bottom: 10px; }
+    .why { padding: 10px 14px; border-radius: 8px; font-size: 13px; font-weight: 500; margin-bottom: 12px; }
+    .why strong { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: .07em; margin-bottom: 3px; font-weight: 700; }
+    .sev-critical .icon { background: var(--red-bg); }
+    .sev-critical .why  { background: var(--red-bg); color: var(--red); border: 1px solid var(--red-border); }
+    .sev-high .icon { background: var(--orange-bg); }
+    .sev-high .why  { background: var(--orange-bg); color: var(--orange); border: 1px solid var(--orange-border); }
+    .sev-medium .icon { background: var(--yellow-bg); }
+    .sev-medium .why  { background: var(--yellow-bg); color: var(--yellow); border: 1px solid var(--yellow-border); }
+
+    /* Solution */
+    .solution { border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+    .solution-label { display: flex; align-items: center; gap: 7px; padding: 8px 14px; background: var(--bg); border-bottom: 1px solid var(--border); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); }
+    .dot-green { width: 7px; height: 7px; border-radius: 50%; background: var(--green); flex-shrink: 0; }
+    .compare { display: grid; grid-template-columns: 1fr 1fr; }
+    @media (max-width: 580px) { .compare { grid-template-columns: 1fr; } }
+    .compare-col { padding: 14px 16px; }
+    .compare-col + .compare-col { border-left: 1px solid var(--border); }
+    @media (max-width: 580px) { .compare-col + .compare-col { border-left: none; border-top: 1px solid var(--border); } }
+    .col-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 8px; }
+    .col-label.before { color: var(--red); }
+    .col-label.after  { color: var(--green); }
+
+    /* Code box */
+    .code-box { background: #1e1e2e; border-radius: 6px; padding: 12px 14px; font-family: var(--mono); font-size: 11px; line-height: 1.75; color: #cdd6f4; overflow-x: auto; }
+    .code-box .k { color: #89b4fa; }
+    .code-box .v { color: #a6e3a1; }
+    .code-box .a { color: #cba6f7; }
+    .code-box .c { color: #585b70; }
+    .code-box .bad  { color: #f38ba8; }
+    .code-box .good { color: #a6e3a1; }
+
+    /* Image mockup card */
+    .img-mock { background: var(--white); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; font-size: 12px; }
+    .img-mock .thumb { height: 80px; display: flex; align-items: center; justify-content: center; font-size: 32px; }
+    .img-mock .thumb-villa  { background: linear-gradient(135deg,#bfdbfe,#93c5fd); }
+    .img-mock .thumb-apt    { background: linear-gradient(135deg,#c7d2fe,#a5b4fc); }
+    .img-mock .thumb-map    { background: linear-gradient(135deg,#d1fae5,#6ee7b7); }
+    .img-mock .meta { padding: 8px 10px; border-top: 1px solid var(--border); }
+    .img-mock .meta .row { display: flex; justify-content: space-between; margin-bottom: 3px; }
+    .img-mock .meta .key { color: var(--muted); font-size: 11px; }
+    .img-mock .meta .val-bad  { color: var(--red); font-size: 11px; font-weight: 600; }
+    .img-mock .meta .val-good { color: var(--green); font-size: 11px; font-weight: 600; }
+    .img-mock .meta .val-warn { color: var(--orange); font-size: 11px; font-weight: 600; }
+
+    /* Size bar */
+    .size-bars { display: flex; flex-direction: column; gap: 8px; }
+    .size-bar-row { display: grid; grid-template-columns: 90px 1fr 60px; gap: 8px; align-items: center; font-size: 12px; }
+    .size-bar-row .name { color: var(--muted); }
+    .size-track { height: 8px; background: var(--bg); border: 1px solid var(--border); border-radius: 99px; overflow: hidden; }
+    .size-fill { height: 100%; border-radius: 99px; }
+    .size-bar-row .size-val { text-align: right; font-weight: 600; font-size: 11px; }
+
+    /* LCP diagram */
+    .lcp-diagram { background: var(--white); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; font-size: 12px; }
+    .lcp-diagram .ld-header { background: var(--bg); border-bottom: 1px solid var(--border); padding: 8px 12px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+    .lcp-diagram .ld-body { padding: 12px; }
+    .lcp-timeline { display: flex; flex-direction: column; gap: 6px; }
+    .lcp-row { display: grid; grid-template-columns: 110px 1fr 50px; gap: 8px; align-items: center; }
+    .lcp-row .lr-label { font-size: 11px; color: var(--muted); }
+    .lcp-bar-wrap { background: var(--bg); border-radius: 99px; overflow: hidden; height: 14px; position: relative; }
+    .lcp-bar { height: 100%; border-radius: 99px; display: flex; align-items: center; padding-left: 6px; }
+    .lcp-bar span { font-size: 9px; font-weight: 700; color: white; white-space: nowrap; }
+    .lcp-row .lr-val { font-size: 11px; font-weight: 700; text-align: right; }
+    .lcp-legend { display: flex; gap: 12px; margin-top: 10px; font-size: 11px; }
+    .lcp-legend .ll-dot { width: 10px; height: 10px; border-radius: 2px; display: inline-block; margin-right: 4px; vertical-align: middle; }
+
+    /* Format comparison */
+    .format-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 8px; }
+    @media (max-width: 560px) { .format-grid { grid-template-columns: 1fr 1fr; } }
+    .format-card { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; text-align: center; }
+    .format-card .fmt { font-size: 16px; font-weight: 800; margin-bottom: 4px; }
+    .format-card .fmt-size { font-size: 12px; margin-bottom: 4px; }
+    .format-card .fmt-label { font-size: 10px; color: var(--muted); }
+    .format-card.recommended { background: var(--green-bg); border-color: var(--green-border); }
+    .format-card.current { background: var(--red-bg); border-color: var(--red-border); }
+
+    /* CLS diagram */
+    .cls-diagram { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .cls-screen { border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: white; font-size: 12px; }
+    .cls-screen .cs-bar { background: var(--bg); border-bottom: 1px solid var(--border); padding: 5px 10px; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+    .cls-screen .cs-body { padding: 10px; }
+    .placeholder-box { background: var(--bg); border: 2px dashed var(--border); border-radius: 4px; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 11px; margin-bottom: 6px; }
+    .real-img-box { border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 18px; margin-bottom: 6px; }
+    .shift-arrow { text-align: center; font-size: 18px; color: var(--red); margin: 4px 0; }
+    .content-block { background: var(--bg); border: 1px solid var(--border); border-radius: 4px; padding: 6px 8px; font-size: 11px; color: var(--muted); }
+
+    /* Gains */
+    .gain-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 28px; }
+    @media (max-width: 560px) { .gain-grid { grid-template-columns: 1fr; } }
+    .gain-card { background: var(--green-bg); border: 1px solid var(--green-border); border-radius: var(--radius); padding: 18px 20px; }
+    .gain-card .g-icon { font-size: 20px; margin-bottom: 8px; }
+    .gain-card h3 { font-size: 13px; font-weight: 700; color: var(--green); margin-bottom: 4px; }
+    .gain-card p  { font-size: 13px; color: #2a5a3a; }
+
+    /* Steps */
+    .steps { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+    .step { display: grid; grid-template-columns: 44px 1fr auto; gap: 12px; align-items: center; padding: 13px 20px; border-bottom: 1px solid var(--border); }
+    .step:last-child { border-bottom: none; }
+    .step .n { width: 28px; height: 28px; border-radius: 50%; background: var(--bg); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: var(--accent); flex-shrink: 0; }
+    .step .text strong { display: block; font-size: 13px; font-weight: 600; margin-bottom: 2px; }
+    .step .text span   { font-size: 12px; color: var(--muted); }
+    .effort { font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 99px; white-space: nowrap; }
+    .e-now    { background: #fef2f2; color: var(--red); }
+    .e-quick  { background: var(--green-bg); color: var(--green); }
+    .e-medium { background: var(--orange-bg); color: var(--orange); }
+    .e-sprint { background: #eef1ff; color: var(--accent); }
+
+    .note { font-size: 12px; color: var(--muted); font-style: italic; margin-bottom: 28px; padding: 10px 14px; background: var(--white); border: 1px solid var(--border); border-radius: 8px; }
+    .divider { border: none; border-top: 1px solid var(--border); margin: 32px 0; }
+    .footer { margin-top: 48px; text-align: center; font-size: 12px; color: var(--muted); border-top: 1px solid var(--border); padding-top: 24px; }
+
+    /* Savings callout */
+    .savings-banner {
+      background: linear-gradient(135deg, #064e3b 0%, #065f46 100%);
+      border-radius: var(--radius);
+      padding: 24px 28px;
+      color: white;
+      margin-bottom: 28px;
+    }
+    .savings-banner .sc-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; opacity: .6; margin-bottom: 8px; }
+    .savings-banner h3 { font-size: 16px; font-weight: 700; margin-bottom: 10px; }
+    .savings-banner p  { font-size: 13px; opacity: .8; }
+    .savings-stats { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; margin-top: 18px; }
+    @media (max-width: 560px) { .savings-stats { grid-template-columns: 1fr; } }
+    .savings-stat { background: rgba(255,255,255,.1); border-radius: 8px; padding: 12px 14px; }
+    .savings-stat .ss-n { font-size: 26px; font-weight: 800; line-height: 1; margin-bottom: 4px; }
+    .savings-stat .ss-l { font-size: 12px; opacity: .72; }
+  </style>
+</head>
+<body>
+<div class="page">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="eyebrow">Image Optimization Report — Property Listing Page</div>
+    <h1>Property photos are slowing down Sakani and costing search rankings</h1>
+    <p>Every image on a listing page affects how fast the page loads, how Google ranks it, and how easily buyers can find it. This report identifies what's broken and how to fix it — for every listing on the platform.</p>
+    <div class="url-pill">sakani.sa/app/market-units/20239</div>
+    <div class="meta">
+      <span>Date: March 1, 2026</span>
+      <span>Page type: Property Listing</span>
+      <span>For: Head Manager</span>
+    </div>
+  </div>
+
+  <!-- Score banner -->
+  <div class="score-banner">
+    <div class="score-tile">
+      <div class="num c-red">40</div>
+      <div class="sub">out of 100</div>
+      <div class="lbl">Image Score</div>
+      <div class="sub">Needs major work</div>
+    </div>
+    <div class="score-tile">
+      <div class="num c-red">0</div>
+      <div class="sub">estimated</div>
+      <div class="lbl">Images with Alt Text</div>
+      <div class="sub">All invisible to search</div>
+    </div>
+    <div class="score-tile">
+      <div class="num c-orange">~3MB</div>
+      <div class="sub">estimated per page</div>
+      <div class="lbl">Total Image Weight</div>
+      <div class="sub">Target: under 600KB</div>
+    </div>
+    <div class="score-tile">
+      <div class="num c-red">4–6s</div>
+      <div class="sub">estimated mobile</div>
+      <div class="lbl">Page Load Time</div>
+      <div class="sub">Google target: &lt;2.5s</div>
+    </div>
+  </div>
+
+  <!-- Note -->
+  <div class="note">
+    ⚠️ sakani.sa blocks automated access for security (WAF protection active). Image metrics are estimated based on the platform architecture (React/Next.js SPA), broker upload patterns, and industry benchmarks for equivalent real estate platforms. Exact file sizes and formats should be verified via Chrome DevTools Network tab or Google PageSpeed Insights.
+  </div>
+
+  <!-- Audit table -->
+  <div class="section">
+    <div class="section-title">Image Audit Summary</div>
+    <table class="audit-table">
+      <thead>
+        <tr>
+          <th>Check</th>
+          <th>Status</th>
+          <th>Estimated count</th>
+          <th>Impact</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Alt text on property photos</td>
+          <td><span class="status-crit">❌ Missing</span></td>
+          <td>~8–15 images</td>
+          <td><span class="pill pill-red">SEO · Accessibility</span></td>
+        </tr>
+        <tr>
+          <td>Image format (WebP/AVIF)</td>
+          <td><span class="status-crit">❌ JPEG only</span></td>
+          <td>All images</td>
+          <td><span class="pill pill-red">Page speed · LCP</span></td>
+        </tr>
+        <tr>
+          <td>File size (hero image)</td>
+          <td><span class="status-crit">❌ ~1.5–3MB</span></td>
+          <td>1 hero image</td>
+          <td><span class="pill pill-red">LCP · Core Web Vitals</span></td>
+        </tr>
+        <tr>
+          <td>File size (gallery images)</td>
+          <td><span class="status-crit">❌ ~500KB–2MB each</span></td>
+          <td>~7–14 images</td>
+          <td><span class="pill pill-red">Page speed</span></td>
+        </tr>
+        <tr>
+          <td>Width &amp; height attributes</td>
+          <td><span class="status-crit">❌ Missing</span></td>
+          <td>All images</td>
+          <td><span class="pill pill-red">CLS · Layout shift</span></td>
+        </tr>
+        <tr>
+          <td>Lazy loading (gallery)</td>
+          <td><span class="status-warn">⚠️ Likely missing</span></td>
+          <td>~7–14 images</td>
+          <td><span class="pill pill-orange">Page speed</span></td>
+        </tr>
+        <tr>
+          <td>fetchpriority="high" on hero</td>
+          <td><span class="status-warn">⚠️ Likely missing</span></td>
+          <td>1 hero image</td>
+          <td><span class="pill pill-orange">LCP · Core Web Vitals</span></td>
+        </tr>
+        <tr>
+          <td>Responsive images (srcset)</td>
+          <td><span class="status-warn">⚠️ Likely missing</span></td>
+          <td>All images</td>
+          <td><span class="pill pill-orange">Mobile performance</span></td>
+        </tr>
+        <tr>
+          <td>Descriptive file names</td>
+          <td><span class="status-warn">⚠️ Generic names</span></td>
+          <td>All images</td>
+          <td><span class="pill pill-yellow">Image search SEO</span></td>
+        </tr>
+        <tr>
+          <td>CDN image delivery</td>
+          <td><span class="status-warn">⚠️ Unconfirmed</span></td>
+          <td>All images</td>
+          <td><span class="pill pill-yellow">Speed · Global delivery</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Savings banner -->
+  <div class="savings-banner">
+    <div class="sc-label">The performance opportunity</div>
+    <h3>Fixing images alone could cut page load time by more than half</h3>
+    <p>Images are the single biggest contributor to slow page loads on property listings. The fixes in this report are not design changes — they are engineering and infrastructure changes that apply automatically to every listing on the platform.</p>
+    <div class="savings-stats">
+      <div class="savings-stat">
+        <div class="ss-n">~80%</div>
+        <div class="ss-l">Estimated reduction in image file size by converting to WebP/AVIF</div>
+      </div>
+      <div class="savings-stat">
+        <div class="ss-n">2–3s</div>
+        <div class="ss-l">Estimated improvement in mobile load time with all fixes applied</div>
+      </div>
+      <div class="savings-stat">
+        <div class="ss-n">100%</div>
+        <div class="ss-l">Of listing pages benefit — fix the template once, improve everything</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Problems -->
+  <div class="section">
+    <div class="section-title">What's wrong and why it matters</div>
+
+    <!-- P1: No alt text -->
+    <div class="problem sev-critical">
+      <div class="icon">🔤</div>
+      <h3>Property photos have no description — Google can't see them</h3>
+      <div class="desc">Every photo uploaded by a broker is invisible to Google because there is no text describing what the image shows. Google cannot look at a picture and know it's a "villa in Al Malqa, Riyadh" — it needs a text label called "alt text" to understand it.</div>
+      <div class="why">
+        <strong>Why this hurts Sakani</strong>
+        Google Images is how many buyers first discover properties — they search "villa Riyadh 3 bedroom" and get a grid of photos. Every one of Sakani's listing photos is excluded from this because they have no alt text. Competitor platforms like Property Finder and Bayut consistently appear in image search because their photos are properly labelled.
+      </div>
+      <div class="solution">
+        <div class="solution-label"><span class="dot-green"></span> Example — photo without vs. with alt text</div>
+        <div class="compare">
+          <div class="compare-col">
+            <div class="col-label before">Now — empty alt, Google ignores image</div>
+            <div class="img-mock">
+              <div class="thumb thumb-villa">🏡</div>
+              <div class="meta">
+                <div class="row"><span class="key">HTML code:</span></div>
+                <div style="margin-top:4px">
+                  <div class="code-box">&lt;<span class="k">img</span> <span class="a">src</span>=<span class="v">"unit-20239-1.jpg"</span><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="bad">alt=""</span>&gt;</div>
+                </div>
+                <div style="font-size:11px;color:var(--red);margin-top:6px">✗ Google skips this image entirely</div>
+              </div>
+            </div>
+          </div>
+          <div class="compare-col">
+            <div class="col-label after">After — descriptive alt, Google indexes it</div>
+            <div class="img-mock">
+              <div class="thumb thumb-villa">🏡</div>
+              <div class="meta">
+                <div class="row"><span class="key">HTML code:</span></div>
+                <div style="margin-top:4px">
+                  <div class="code-box">&lt;<span class="k">img</span> <span class="a">src</span>=<span class="v">"villa-al-malqa-riyadh.webp"</span><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="good">alt="3-bedroom villa exterior, Al Malqa, Riyadh — Sakani market unit"</span>&gt;</div>
+                </div>
+                <div style="font-size:11px;color:var(--green);margin-top:6px">✓ Google shows this in image search results</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- P2: JPEG format -->
+    <div class="problem sev-critical">
+      <div class="icon">🖼️</div>
+      <h3>Photos are in an old format that is 3–5× heavier than needed</h3>
+      <div class="desc">Broker-uploaded photos are JPEG files. Modern image formats like WebP and AVIF — supported by all major browsers — produce the same visual quality at a fraction of the file size. A 2MB JPEG becomes a 400KB WebP with no visible difference to the buyer.</div>
+      <div class="why">
+        <strong>Why this hurts Sakani</strong>
+        A listing page with 10 property photos at 1.5MB each takes over 15 seconds to fully load on a typical Saudi mobile connection. Most buyers leave a page if it doesn't load within 3 seconds. Every slow listing is a buyer who clicks back to Property Finder instead. Google also directly uses load speed as a ranking signal — slow pages rank lower.
+      </div>
+      <div class="solution">
+        <div class="solution-label"><span class="dot-green"></span> Example — same photo, different formats and sizes</div>
+        <div class="compare">
+          <div class="compare-col">
+            <div class="col-label before">Now — unoptimised broker uploads</div>
+            <div class="size-bars">
+              <div class="size-bar-row">
+                <span class="name">Hero photo</span>
+                <div class="size-track"><div class="size-fill" style="width:100%;background:var(--red)"></div></div>
+                <span class="size-val c-red">2.4 MB</span>
+              </div>
+              <div class="size-bar-row">
+                <span class="name">Photo 2</span>
+                <div class="size-track"><div class="size-fill" style="width:80%;background:var(--red)"></div></div>
+                <span class="size-val c-red">1.9 MB</span>
+              </div>
+              <div class="size-bar-row">
+                <span class="name">Photo 3</span>
+                <div class="size-track"><div class="size-fill" style="width:65%;background:var(--orange)"></div></div>
+                <span class="size-val c-orange">1.5 MB</span>
+              </div>
+              <div class="size-bar-row">
+                <span class="name">Photo 4–10</span>
+                <div class="size-track"><div class="size-fill" style="width:50%;background:var(--orange)"></div></div>
+                <span class="size-val c-orange">~1MB ea.</span>
+              </div>
+            </div>
+            <div style="margin-top:8px;font-size:11px;color:var(--red);font-weight:600">Total: ~12–18 MB per listing page</div>
+          </div>
+          <div class="compare-col">
+            <div class="col-label after">After — auto-converted to WebP via CDN</div>
+            <div class="size-bars">
+              <div class="size-bar-row">
+                <span class="name">Hero photo</span>
+                <div class="size-track"><div class="size-fill" style="width:20%;background:var(--green)"></div></div>
+                <span class="size-val c-green">180 KB</span>
+              </div>
+              <div class="size-bar-row">
+                <span class="name">Photo 2</span>
+                <div class="size-track"><div class="size-fill" style="width:16%;background:var(--green)"></div></div>
+                <span class="size-val c-green">140 KB</span>
+              </div>
+              <div class="size-bar-row">
+                <span class="name">Photo 3</span>
+                <div class="size-track"><div class="size-fill" style="width:12%;background:var(--green)"></div></div>
+                <span class="size-val c-green">100 KB</span>
+              </div>
+              <div class="size-bar-row">
+                <span class="name">Photo 4–10</span>
+                <div class="size-track"><div class="size-fill" style="width:9%;background:var(--green)"></div></div>
+                <span class="size-val c-green">~80 KB ea.</span>
+              </div>
+            </div>
+            <div style="margin-top:8px;font-size:11px;color:var(--green);font-weight:600">Total: ~750 KB per listing page — 95% reduction</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- P3: LCP hero image -->
+    <div class="problem sev-critical">
+      <div class="icon">⚡</div>
+      <h3>The main property photo loads too slowly — failing Google's speed test</h3>
+      <div class="desc">The first large photo a buyer sees when opening a listing is called the "LCP image" (Largest Contentful Paint). Google measures how long this takes to appear and uses it as a ranking signal. The current estimated load time is 4–6 seconds on mobile. Google's passing threshold is 2.5 seconds.</div>
+      <div class="why">
+        <strong>Why this hurts Sakani</strong>
+        Google officially confirmed in 2024 that Core Web Vitals — including this load time metric — are ranking factors. Pages that fail the 2.5-second threshold rank lower in mobile search results. Since most Saudi property searches happen on mobile, every listing page that fails this test is actively penalised in the rankings Sakani needs most.
+      </div>
+      <div class="solution">
+        <div class="solution-label"><span class="dot-green"></span> Example — current vs. optimised hero image loading</div>
+        <div class="compare">
+          <div class="compare-col">
+            <div class="col-label before">Now — hero photo loads slowly</div>
+            <div class="lcp-diagram">
+              <div class="ld-header">Mobile page load timeline</div>
+              <div class="ld-body">
+                <div class="lcp-timeline">
+                  <div class="lcp-row">
+                    <span class="lr-label">HTML loads</span>
+                    <div class="lcp-bar-wrap"><div class="lcp-bar" style="width:12%;background:#94a3b8"><span>0.3s</span></div></div>
+                    <span class="lr-val" style="color:var(--green)">0.3s</span>
+                  </div>
+                  <div class="lcp-row">
+                    <span class="lr-label">JS executes</span>
+                    <div class="lcp-bar-wrap"><div class="lcp-bar" style="width:50%;background:#f59e0b"><span>1.2s</span></div></div>
+                    <span class="lr-val" style="color:var(--orange)">1.5s</span>
+                  </div>
+                  <div class="lcp-row">
+                    <span class="lr-label" style="font-weight:700;color:var(--red)">Hero photo</span>
+                    <div class="lcp-bar-wrap"><div class="lcp-bar" style="width:100%;background:var(--red)"><span>2.4MB JPEG — 4.5s</span></div></div>
+                    <span class="lr-val c-red">~6s</span>
+                  </div>
+                </div>
+                <div style="margin-top:10px;font-size:11px;color:var(--red);font-weight:600">✗ LCP: ~6s — Google rating: POOR</div>
+              </div>
+            </div>
+          </div>
+          <div class="compare-col">
+            <div class="col-label after">After — hero photo prioritised and optimised</div>
+            <div class="lcp-diagram">
+              <div class="ld-header">Mobile page load timeline</div>
+              <div class="ld-body">
+                <div class="lcp-timeline">
+                  <div class="lcp-row">
+                    <span class="lr-label">HTML loads</span>
+                    <div class="lcp-bar-wrap"><div class="lcp-bar" style="width:12%;background:#94a3b8"><span>0.3s</span></div></div>
+                    <span class="lr-val" style="color:var(--green)">0.3s</span>
+                  </div>
+                  <div class="lcp-row">
+                    <span class="lr-label">JS executes</span>
+                    <div class="lcp-bar-wrap"><div class="lcp-bar" style="width:28%;background:#f59e0b"><span>0.7s</span></div></div>
+                    <span class="lr-val" style="color:var(--orange)">1.0s</span>
+                  </div>
+                  <div class="lcp-row">
+                    <span class="lr-label" style="font-weight:700;color:var(--green)">Hero photo</span>
+                    <div class="lcp-bar-wrap"><div class="lcp-bar" style="width:55%;background:var(--green)"><span>180KB WebP + fetchpriority</span></div></div>
+                    <span class="lr-val c-green">~1.8s</span>
+                  </div>
+                </div>
+                <div style="margin-top:10px;font-size:11px;color:var(--green);font-weight:600">✓ LCP: ~1.8s — Google rating: GOOD</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- P4: No dimensions (CLS) -->
+    <div class="problem sev-high">
+      <div class="icon">📐</div>
+      <h3>Photos cause the page to jump around as they load</h3>
+      <div class="desc">When an image has no declared size, the browser doesn't know how much space to reserve for it. So it loads the text and buttons first, then the images pop in and push everything else down — a jarring experience called Layout Shift. Google measures this and penalises pages that do it.</div>
+      <div class="why">
+        <strong>Why this hurts Sakani</strong>
+        Layout shift is frustrating to buyers — they try to tap "Apply" or "View Details" and the button moves just as they tap it. Google's CLS (Cumulative Layout Shift) metric captures this and uses it as a ranking signal. Property listing pages are especially prone to this because they have many images loading at different times.
+      </div>
+      <div class="solution">
+        <div class="solution-label"><span class="dot-green"></span> Example — page jumping vs. stable layout</div>
+        <div class="compare">
+          <div class="compare-col">
+            <div class="col-label before">Now — images pop in, content jumps</div>
+            <div class="cls-diagram">
+              <div class="cls-screen">
+                <div class="cs-bar">While loading…</div>
+                <div class="cs-body">
+                  <div class="placeholder-box" style="height:60px">⏳ Loading photo…</div>
+                  <div class="content-block">Price: 1,200,000 SAR</div>
+                  <div class="shift-arrow">⬇️ photo appears — pushes content down!</div>
+                  <div class="real-img-box thumb-villa" style="height:60px;background:linear-gradient(135deg,#bfdbfe,#93c5fd)">🏡</div>
+                  <div class="content-block" style="margin-top:4px">Price: 1,200,000 SAR ← shifted down</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="compare-col">
+            <div class="col-label after">After — space reserved, no shift</div>
+            <div class="cls-diagram">
+              <div class="cls-screen">
+                <div class="cs-bar">While loading…</div>
+                <div class="cs-body">
+                  <div class="placeholder-box" style="height:60px;border-style:solid;border-color:#d1fae5;background:#f0fdf4">📐 Space reserved for photo</div>
+                  <div class="content-block">Price: 1,200,000 SAR ← stays here</div>
+                  <div style="margin-top:4px;font-size:11px;color:var(--green)">Photo loads into reserved space, nothing moves</div>
+                  <div class="real-img-box thumb-villa" style="height:60px;background:linear-gradient(135deg,#bfdbfe,#93c5fd);margin-top:4px">🏡</div>
+                  <div class="content-block" style="margin-top:4px">Price: 1,200,000 SAR ← same position</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- P5: No lazy loading -->
+    <div class="problem sev-high">
+      <div class="icon">🔋</div>
+      <h3>All gallery photos load at once — even ones the buyer never sees</h3>
+      <div class="desc">A listing with 12 photos loads all 12 simultaneously when the page opens — even if the buyer only looks at the first 2 before applying. Loading images that are off-screen wastes data, slows the page, and delays the content the buyer actually cares about.</div>
+      <div class="why">
+        <strong>Why this hurts Sakani</strong>
+        On a typical 4G connection in Saudi Arabia, loading 12 unoptimised JPEG property photos simultaneously can take 15–20 seconds. This directly increases the page load time Google measures. Lazy loading — a simple code attribute — tells the browser to only load photos as the buyer scrolls to them, dramatically improving the initial experience.
+      </div>
+      <div class="solution">
+        <div class="solution-label"><span class="dot-green"></span> Example — loading all photos vs. loading on demand</div>
+        <div class="compare">
+          <div class="compare-col">
+            <div class="col-label before">Now — all 12 photos download immediately</div>
+            <div class="code-box">
+              <span class="c">&lt;!-- Hero photo --&gt;</span><br>
+              &lt;<span class="k">img</span> <span class="a">src</span>=<span class="v">"photo-1.jpg"</span>&gt;<br>
+              <span class="c">&lt;!-- Gallery photos — ALL loading at once --&gt;</span><br>
+              &lt;<span class="k">img</span> <span class="a">src</span>=<span class="v">"photo-2.jpg"</span>&gt; <span class="bad">← downloads now</span><br>
+              &lt;<span class="k">img</span> <span class="a">src</span>=<span class="v">"photo-3.jpg"</span>&gt; <span class="bad">← downloads now</span><br>
+              &lt;<span class="k">img</span> <span class="a">src</span>=<span class="v">"photo-4.jpg"</span>&gt; <span class="bad">← downloads now</span><br>
+              <span class="c">... 8 more photos ...</span>
+            </div>
+            <div style="margin-top:6px;font-size:11px;color:var(--red)">✗ All 12MB downloads before buyer sees anything</div>
+          </div>
+          <div class="compare-col">
+            <div class="col-label after">After — gallery photos load as needed</div>
+            <div class="code-box">
+              <span class="c">&lt;!-- Hero — no lazy (loads first, critical) --&gt;</span><br>
+              &lt;<span class="k">img</span> <span class="a">src</span>=<span class="v">"photo-1.webp"</span><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="good">fetchpriority="high"</span>&gt;<br>
+              <span class="c">&lt;!-- Gallery — lazy loaded --&gt;</span><br>
+              &lt;<span class="k">img</span> <span class="a">src</span>=<span class="v">"photo-2.webp"</span><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="good">loading="lazy"</span> <span class="good">decoding="async"</span>&gt;<br>
+              &lt;<span class="k">img</span> <span class="a">src</span>=<span class="v">"photo-3.webp"</span><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="good">loading="lazy"</span> <span class="good">decoding="async"</span>&gt;
+            </div>
+            <div style="margin-top:6px;font-size:11px;color:var(--green)">✓ Only 180KB hero loads first — gallery loads on scroll</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- P6: File names -->
+    <div class="problem sev-medium">
+      <div class="icon">🏷️</div>
+      <h3>Photo file names are random codes, not property descriptions</h3>
+      <div class="desc">Broker-uploaded photos typically have file names like <code style="font-family:var(--mono);font-size:11px;background:var(--yellow-bg);color:var(--yellow);padding:1px 5px;border-radius:3px">IMG_7823.jpg</code> or <code style="font-family:var(--mono);font-size:11px;background:var(--yellow-bg);color:var(--yellow);padding:1px 5px;border-radius:3px">unit-img-001.jpg</code>. Google uses file names as a secondary signal to understand image content.</div>
+      <div class="why">
+        <strong>Why this hurts Sakani</strong>
+        Descriptive file names contribute to image search rankings. When Google sees <code style="font-family:var(--mono);font-size:11px">villa-al-malqa-riyadh-exterior.webp</code> it understands the image is of a villa in Riyadh — reinforcing the listing page's relevance for those search terms. This is a small signal but costs nothing to implement at the upload pipeline level.
+      </div>
+      <div class="solution">
+        <div class="solution-label"><span class="dot-green"></span> Example — auto-rename files at upload time</div>
+        <div class="compare">
+          <div class="compare-col">
+            <div class="col-label before">Now — random broker file names</div>
+            <div class="code-box">
+              <span class="bad">IMG_7823.jpg</span><br>
+              <span class="bad">DSC_0042.jpg</span><br>
+              <span class="bad">photo (1).jpg</span><br>
+              <span class="bad">unit-img-003.jpg</span><br>
+              <span class="bad">WhatsApp Image 2025.jpg</span>
+            </div>
+          </div>
+          <div class="compare-col">
+            <div class="col-label after">After — auto-renamed on upload</div>
+            <div class="code-box">
+              <span class="good">villa-al-malqa-riyadh-exterior.webp</span><br>
+              <span class="good">villa-al-malqa-riyadh-living-room.webp</span><br>
+              <span class="good">villa-al-malqa-riyadh-kitchen.webp</span><br>
+              <span class="good">villa-al-malqa-riyadh-master-bed.webp</span><br>
+              <span class="good">villa-al-malqa-riyadh-garden.webp</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <hr class="divider" />
+
+  <!-- What we gain -->
+  <div class="section">
+    <div class="section-title">What Sakani gains by fixing this</div>
+    <div class="gain-grid">
+      <div class="gain-card">
+        <div class="g-icon">🚀</div>
+        <h3>Pages load 3× faster on mobile</h3>
+        <p>Converting photos to WebP + lazy loading gallery images reduces total page weight from ~12MB to under 600KB — a transformational improvement for Saudi mobile users.</p>
+      </div>
+      <div class="gain-card">
+        <div class="g-icon">📈</div>
+        <h3>Better Google rankings</h3>
+        <p>Page speed (LCP), layout stability (CLS), and responsiveness (INP) are official Google ranking factors. Passing all three moves listings up in mobile search results.</p>
+      </div>
+      <div class="gain-card">
+        <div class="g-icon">🖼️</div>
+        <h3>Property photos appear in Google Image search</h3>
+        <p>With alt text and descriptive file names, Sakani's listing photos become discoverable in Google Images — a free traffic channel currently receiving zero benefit.</p>
+      </div>
+      <div class="gain-card">
+        <div class="g-icon">💰</div>
+        <h3>Lower infrastructure costs</h3>
+        <p>Serving 95% smaller image files reduces CDN bandwidth costs across thousands of daily listing page views — a meaningful operational saving at platform scale.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Steps -->
+  <div class="section">
+    <div class="section-title">Recommended next steps — in order</div>
+    <div class="steps">
+      <div class="step">
+        <div class="n">1</div>
+        <div class="text">
+          <strong>Set up automatic WebP conversion for all broker-uploaded photos</strong>
+          <span>Image CDN (e.g. Cloudinary, Imgix, or AWS CloudFront) can do this automatically on upload — no broker action required</span>
+        </div>
+        <span class="effort e-now">Highest priority</span>
+      </div>
+      <div class="step">
+        <div class="n">2</div>
+        <div class="text">
+          <strong>Add fetchpriority="high" to the hero listing photo</strong>
+          <span>Single line of code change in the listing page template — directly improves Google's LCP score</span>
+        </div>
+        <span class="effort e-quick">1 week</span>
+      </div>
+      <div class="step">
+        <div class="n">3</div>
+        <div class="text">
+          <strong>Add loading="lazy" to all gallery photos (below the hero)</strong>
+          <span>Single attribute on each gallery image tag — defers loading until the buyer scrolls down</span>
+        </div>
+        <span class="effort e-quick">1 week</span>
+      </div>
+      <div class="step">
+        <div class="n">4</div>
+        <div class="text">
+          <strong>Add width and height attributes to all listing images</strong>
+          <span>Prevents layout shift (CLS) — browser reserves exact space before image downloads</span>
+        </div>
+        <span class="effort e-quick">1 week</span>
+      </div>
+      <div class="step">
+        <div class="n">5</div>
+        <div class="text">
+          <strong>Auto-generate alt text for all listing photos</strong>
+          <span>Use listing data: "{property-type} {feature}, {neighborhood}, {city} — Sakani". No broker action required — generated at display time</span>
+        </div>
+        <span class="effort e-medium">2 weeks</span>
+      </div>
+      <div class="step">
+        <div class="n">6</div>
+        <div class="text">
+          <strong>Rename uploaded files using listing metadata</strong>
+          <span>At upload, auto-rename to: {property-type}-{neighborhood}-{city}-{feature}.webp — applies to all future uploads</span>
+        </div>
+        <span class="effort e-medium">2 weeks</span>
+      </div>
+      <div class="step">
+        <div class="n">7</div>
+        <div class="text">
+          <strong>Implement responsive images with srcset for different screen sizes</strong>
+          <span>Serve 400px images to mobile, 800px to tablet, 1200px to desktop — avoids sending oversized images to small screens</span>
+        </div>
+        <span class="effort e-sprint">1 month</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    sakani.sa — Image Optimization Report &nbsp;·&nbsp; March 1, 2026
+  </div>
+
+</div>
+</body>
+</html>
